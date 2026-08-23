@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "@/lib/require-auth";
-
-const FLASK_URL = "http://127.0.0.1:5000";
+import { publishCommand } from "@/lib/mqtt";
 
 export async function POST(request: Request) {
   const username = await requireAuth();
@@ -14,30 +13,28 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = await request.text();
+    const body = await request.json();
 
-    const response = await fetch(`${FLASK_URL}/set_mode`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body,
-      cache: "no-store",
+    const mode = body?.mode;
+
+    if (mode !== "manual" && mode !== "auto") {
+      return NextResponse.json(
+        { error: "Invalid mode" },
+        { status: 400 }
+      );
+    }
+
+    await publishCommand(mode);
+
+    return NextResponse.json({
+      success: true,
+      mode,
     });
+  } catch (error) {
+    console.error("Mode MQTT error:", error);
 
-    const data = await response.text();
-
-    return new NextResponse(data, {
-      status: response.status,
-      headers: {
-        "Content-Type":
-          response.headers.get("content-type") ||
-          "application/json",
-      },
-    });
-  } catch {
     return NextResponse.json(
-      { error: "Unable to connect to WALL-E Flask server" },
+      { error: "Unable to send mode to WALL-E" },
       { status: 502 }
     );
   }
