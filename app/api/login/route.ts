@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 
+export const runtime = "nodejs";
+
 function createSessionToken(username: string) {
   const secret = process.env.WALL_E_SESSION_SECRET;
 
@@ -28,7 +30,10 @@ export async function POST(request: Request) {
 
     if (!correctUsername || !correctPassword) {
       return NextResponse.json(
-        { success: false, message: "Server authentication is not configured." },
+        {
+          success: false,
+          message: "Server authentication is not configured.",
+        },
         { status: 500 }
       );
     }
@@ -38,7 +43,10 @@ export async function POST(request: Request) {
       password !== correctPassword
     ) {
       return NextResponse.json(
-        { success: false, message: "Invalid username or password." },
+        {
+          success: false,
+          message: "Invalid username or password.",
+        },
         { status: 401 }
       );
     }
@@ -59,11 +67,16 @@ export async function POST(request: Request) {
     });
 
     return response;
+  } catch (error) {
+    console.error("LOGIN ERROR:", error);
 
-  } catch {
     return NextResponse.json(
-      { success: false, message: "Invalid request." },
-      { status: 400 }
+      {
+        success: false,
+        message:
+          error instanceof Error ? error.message : "Unknown error",
+      },
+      { status: 500 }
     );
   }
 }
